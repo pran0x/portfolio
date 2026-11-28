@@ -960,6 +960,8 @@ function boot() {
   let lastOpacity = -1;
   let baseOpacity = 1;
   let heroSpan = window.innerHeight;
+  let running = false;
+  let armed = false;
 
   function measureHero() {
     const hero = document.querySelector('.hero');
@@ -1019,11 +1021,27 @@ function boot() {
     resizeTimer = window.setTimeout(frameCamera, 120);
   });
 
+  // Opacity is applied here as well as in the frame, because once the room is
+  // off-screen the loop stops: without this the canvas would freeze at full
+  // strength over the sections below.
+  function applyOpacity() {
+    const opacity = baseOpacity * THREE.MathUtils.clamp(1 - scrollValue * 1.1, 0, 1);
+    if (Math.abs(opacity - lastOpacity) > 0.01) {
+      canvas.style.opacity = String(opacity);
+      lastOpacity = opacity;
+    }
+  }
+
   function readScroll() {
     // Scoped to the hero, not the document: the room fades out exactly as the
     // hero leaves, instead of hanging over the next section's copy.
     const span = Math.max(heroSpan, 1);
     scrollValue = THREE.MathUtils.clamp(window.scrollY / span, 0, 1);
+    applyOpacity();
+
+    if (!armed) return;
+    if (scrollValue >= 1) stopLoop();
+    else startLoop();
   }
   readScroll();
   window.addEventListener('scroll', readScroll, { passive: true });
@@ -1068,40 +1086,60 @@ function boot() {
     // scroll: the room settles back and the canvas hands over to the page
     room.position.y = -scrollValue * 0.85;
     room.position.z = scrollValue * 0.55;
-    const opacity = baseOpacity * THREE.MathUtils.clamp(1 - scrollValue * 1.1, 0, 1);
-    if (Math.abs(opacity - lastOpacity) > 0.01) {
-      canvas.style.opacity = String(opacity);
-      lastOpacity = opacity;
-    }
+    applyOpacity();
 
     renderer.render(scene, camera);
   }
 
+  function startLoop() {
+    if (!armed || running || reduceMotion) return;
+    running = true;
+    clock.getDelta();
+    frame = requestAnimationFrame(loop);
+  }
+
+  function stopLoop() {
+    if (!armed) return;
+    running = false;
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  }
+
   function loop() {
+    if (!running) return;
     frame = requestAnimationFrame(loop);
     if (document.hidden) return;
     step(Math.min(clock.getDelta(), 0.1));
+    // with the hero gone the room cannot be on screen: stop drawing
+    if (scrollValue >= 1) stopLoop();
   }
 
   // ?debug exposes the scene so it can be inspected or force-rendered
   // in a background tab (where rAF is paused).
   if (new URLSearchParams(window.location.search).has('debug')) {
-    window.__pnx = { renderer, scene, camera, room, feeds, step, render: () => renderer.render(scene, camera) };
+    window.__pnx = {
+      renderer,
+      scene,
+      camera,
+      room,
+      feeds,
+      step,
+      render: () => renderer.render(scene, camera),
+      state: () => ({ running, armed, scrollValue, frame, scrollY: window.scrollY, frames: renderer.info.render.frame })
+    };
   }
 
   if (reduceMotion) {
     step(0);
   } else {
-    loop();
+    armed = true;
+    startLoop();
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && frame) {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    } else if (!document.hidden && !frame && !reduceMotion) {
-      clock.getDelta();
-      loop();
-    }
+    if (document.hidden) stopLoop();
+    else startLoop();
   });
 }
