@@ -9,6 +9,15 @@ import * as THREE from 'three';
 */
 
 const canvas = document.getElementById('scene');
+const root = document.documentElement;
+
+// The hero copy waits for the drone to be inside the room, then comes up.
+let arrived = false;
+function announceArrival() {
+  if (arrived) return;
+  arrived = true;
+  root.classList.add('is-arrived');
+}
 
 if (canvas) {
   try {
@@ -17,7 +26,10 @@ if (canvas) {
     // Never let a missing GPU take the page down with it.
     console.warn('[scene] disabled:', error);
     canvas.style.display = 'none';
+    announceArrival();
   }
+} else {
+  announceArrival();
 }
 
 function boot() {
@@ -858,6 +870,205 @@ function boot() {
   addLED(-1.55 - 0.02, 1.55, -2.92, AMBER, 'flicker', 4, 0.9, 0.6);
 
   /* ============================================================
+     Left wall: appreciation tokens and the Hall of Fame bookcase
+
+     Both are built in wall space (local +x runs along the wall,
+     local +z points into the room) so the scroll tour can frame them.
+     ============================================================ */
+
+  function smooth01(value) {
+    const t = THREE.MathUtils.clamp(value, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  const logoLoader = new THREE.TextureLoader();
+  const logoMap = (file) => {
+    const texture = logoLoader.load(`./assets/img/hof/${file}`);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  };
+
+  function labelTexture(text, color) {
+    const { cv, ctx } = makeCanvas(1024, 128);
+    ctx.fillStyle = '#070d10';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = 'rgba(92,255,177,0.3)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(5, 5, cv.width - 10, cv.height - 10);
+    ctx.fillStyle = color;
+    ctx.font = '42px "Share Tech Mono", ui-monospace, monospace';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 34, cv.height / 2 + 2);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  /* ---------- tokens: coins on cords + two framed marks ---------- */
+
+  const tokenWall = new THREE.Group();
+  tokenWall.position.set(-4.16, -0.2, -1.35);
+  tokenWall.rotation.y = Math.PI / 2;
+  room.add(tokenWall);
+
+  tokenWall.add(box(2.0, 1.2, 0.035, new THREE.MeshStandardMaterial({ color: 0x090f12, roughness: 0.88, metalness: 0.1 }), 0, 1.75, 0.02));
+  tokenWall.add(box(2.04, 0.025, 0.055, mat.metal, 0, 2.35, 0.03));
+  tokenWall.add(box(2.04, 0.025, 0.055, mat.metal, 0, 1.15, 0.03));
+
+  // There is no environment map in the room, so a fully metallic coin reads as
+  // black. Keep enough roughness and self-light for it to look like brass.
+  const coinGold = new THREE.MeshStandardMaterial({ color: 0xe8c88f, roughness: 0.44, metalness: 0.7, emissive: 0x8a6524, emissiveIntensity: 1.1 });
+  const coinFace = new THREE.MeshStandardMaterial({ color: 0x0c1614, roughness: 0.45, metalness: 0.55, emissive: 0x1a6a52, emissiveIntensity: 1.1 });
+  const cordMat = new THREE.MeshStandardMaterial({ color: 0x11191d, roughness: 0.92 });
+
+  [[-0.78, 1.99, 0.072], [-0.44, 2.05, 0.066], [-0.1, 1.97, 0.074], [0.24, 2.06, 0.068], [0.56, 1.98, 0.07]].forEach(([x, y, r]) => {
+    const coin = mesh(new THREE.CylinderGeometry(r, r, 0.016, 22), coinGold, x, y, 0.07);
+    coin.rotation.x = Math.PI / 2;
+    tokenWall.add(coin);
+
+    const face = mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.45, 0.02, 18), coinFace, x, y, 0.074);
+    face.rotation.x = Math.PI / 2;
+    tokenWall.add(face);
+
+    const cordLength = 2.33 - (y + r);
+    tokenWall.add(mesh(new THREE.CylinderGeometry(0.0032, 0.0032, cordLength, 5), cordMat, x, y + r + cordLength / 2, 0.065));
+  });
+
+  [['etoro.jpg', -0.5], ['settleco.jpg', 0.5]].forEach(([file, x]) => {
+    tokenWall.add(box(0.36, 0.36, 0.03, mat.metal, x, 1.67, 0.035));
+    tokenWall.add(flat(0.3, 0.3, new THREE.MeshBasicMaterial({ map: logoMap(file), toneMapped: false }), x, 1.67, 0.052));
+  });
+
+  tokenWall.add(flat(1.5, 0.19, new THREE.MeshBasicMaterial({
+    map: labelTexture('APPROVED // COORDINATED DISCLOSURE', 'rgba(150,255,205,0.85)'),
+    toneMapped: false
+  }), 0, 1.27, 0.042));
+
+  tokenWall.add(sprite(amberGlow, 1.5, 0, 1.8, 0.14, 0.24));
+
+  /* ---------- Hall of Fame bookcase ---------- */
+
+  const hofShelf = new THREE.Group();
+  hofShelf.position.set(-4.02, 0, 1.3);
+  hofShelf.rotation.y = Math.PI / 2;
+  room.add(hofShelf);
+
+  const wood = new THREE.MeshStandardMaterial({ color: 0x17100c, roughness: 0.58, metalness: 0.14 });
+  const shelfW = 1.34;
+  const shelfD = 0.34;
+  const shelfH = 2.0;
+
+  hofShelf.add(box(shelfW, shelfH, 0.03, wood, 0, shelfH / 2, -shelfD / 2));
+  hofShelf.add(box(0.045, shelfH, shelfD, wood, -shelfW / 2, shelfH / 2, 0));
+  hofShelf.add(box(0.045, shelfH, shelfD, wood, shelfW / 2, shelfH / 2, 0));
+  hofShelf.add(box(shelfW, 0.045, shelfD, wood, 0, shelfH, 0));
+  hofShelf.add(box(shelfW, 0.06, shelfD, wood, 0, 0.03, 0));
+  [0.64, 1.18, 1.7].forEach((y) => hofShelf.add(box(shelfW - 0.09, 0.035, shelfD - 0.02, wood, 0, y, 0.01)));
+
+  const spineColors = [0x1b2a27, 0x261e19, 0x1a2431, 0x2b1d25, 0x14262b, 0x22201b, 0x1d2b22];
+  let bookSeed = 7;
+  const bookRand = () => {
+    bookSeed = (bookSeed * 9301 + 49297) % 233280;
+    return bookSeed / 233280;
+  };
+
+  function bookRow(baseY, startX, endX, maxH) {
+    let x = startX;
+    let i = 0;
+    while (x < endX) {
+      const w = 0.028 + bookRand() * 0.042;
+      const h = maxH * (0.7 + bookRand() * 0.3);
+      if (x + w > endX) break;
+      hofShelf.add(box(w, h, 0.2 + bookRand() * 0.05, new THREE.MeshStandardMaterial({
+        color: spineColors[i % spineColors.length],
+        roughness: 0.86,
+        metalness: 0.06
+      }), x + w / 2, baseY + h / 2, 0.02));
+      x += w + 0.004;
+      i += 1;
+    }
+  }
+
+  bookRow(0.06, -0.6, 0.6, 0.32);
+  bookRow(0.6575, -0.6, 0.62, 0.4);
+  bookRow(1.1975, -0.6, 0.6, 0.38);
+
+  // The two disclosures get the top shelf, covers facing the room.
+  [['etoro.jpg', -0.32, 'ETORO'], ['settleco.jpg', 0.32, 'SETTLECO']].forEach(([file, x, name]) => {
+    hofShelf.add(box(0.25, 0.27, 0.025, mat.metal, x, 1.87, 0.02));
+    hofShelf.add(flat(0.2, 0.2, new THREE.MeshBasicMaterial({ map: logoMap(file), toneMapped: false }), x, 1.9, 0.037));
+    hofShelf.add(flat(0.2, 0.032, new THREE.MeshBasicMaterial({
+      map: labelTexture(name, 'rgba(150,255,205,0.9)'),
+      toneMapped: false
+    }), x, 1.775, 0.037));
+  });
+
+  hofShelf.add(box(shelfW - 0.22, 0.008, 0.008, new THREE.MeshBasicMaterial({ color: 0x5cffb1, toneMapped: false }), 0, 1.7, shelfD / 2 - 0.05));
+
+  if (!narrow) {
+    const tokenLight = new THREE.PointLight(0xa8ffd8, 11, 3.6, 2);
+    tokenLight.position.set(-3.5, 2.05, -1.35);
+    scene.add(tokenLight);
+
+    const shelfLight = new THREE.PointLight(0xffc98a, 13, 3.8, 2);
+    shelfLight.position.set(-3.5, 1.85, 1.3);
+    scene.add(shelfLight);
+  }
+
+  /* ============================================================
+     Drone: arrives through the window, then hovers by the desk
+     ============================================================ */
+
+  const drone = new THREE.Group();
+  room.add(drone);
+
+  const droneRest = new THREE.Vector3(0.3, 1.58, -1.28);
+  const droneStart = new THREE.Vector3(2.28, 2.0, -3.34);
+  const droneWindow = new THREE.Vector3(2.28, 1.96, -2.8);
+  drone.position.copy(droneStart);
+
+  const droneShell = new THREE.MeshStandardMaterial({ color: 0x12191d, roughness: 0.42, metalness: 0.55 });
+  drone.add(box(0.15, 0.045, 0.11, droneShell, 0, 0, 0));
+  drone.add(box(0.1, 0.022, 0.075, mat.metal, 0, 0.032, 0));
+  drone.add(mesh(new THREE.SphereGeometry(0.048, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x16232a, roughness: 0.24, metalness: 0.4 }), 0, 0.03, -0.005));
+  drone.add(mesh(new THREE.SphereGeometry(0.024, 10, 8), mat.metal, 0, -0.036, 0.058));
+  drone.add(mesh(new THREE.SphereGeometry(0.01, 8, 6), new THREE.MeshBasicMaterial({ color: 0x9effd2, toneMapped: false }), 0, -0.036, 0.08));
+  drone.add(sprite(mintGlow, 0.58, 0, -0.04, 0.1, 0.7));
+
+  if (!narrow) {
+    const droneLight = new THREE.PointLight(0x8effd0, 3.2, 2.4, 2);
+    droneLight.position.set(0, -0.05, 0.04);
+    drone.add(droneLight);
+  }
+
+  const rotors = [];
+  [[0.135, 0.135], [0.135, -0.135], [-0.135, 0.135], [-0.135, -0.135]].forEach(([x, z], index) => {
+    const arm = box(0.17, 0.014, 0.02, mat.dark, x * 0.5, 0, z * 0.5);
+    arm.rotation.y = Math.atan2(-z, x);
+    drone.add(arm);
+
+    drone.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 8), mat.metal, x, 0.012, z));
+
+    const rotor = new THREE.Group();
+    rotor.position.set(x, 0.03, z);
+    rotor.add(mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.003, 16), new THREE.MeshStandardMaterial({
+      color: 0x0c1418,
+      roughness: 0.6,
+      metalness: 0.3,
+      transparent: true,
+      opacity: 0.26
+    }), 0, 0, 0));
+    rotor.add(box(0.115, 0.003, 0.014, mat.dark, 0, 0.004, 0));
+    drone.add(rotor);
+    rotors.push(rotor);
+
+    drone.add(mesh(new THREE.SphereGeometry(0.008, 6, 5), new THREE.MeshBasicMaterial({
+      color: index % 2 ? 0xff5f6d : 0x5cffb1,
+      toneMapped: false
+    }), x, 0.02, z));
+  });
+
+  /* ============================================================
      Cables
      ============================================================ */
 
@@ -952,8 +1163,37 @@ function boot() {
      ============================================================ */
 
   const SUBJECT = new THREE.Vector3(1.05, 1.02, -2.2);
-  const camBase = new THREE.Vector3();
+  const heroPos = new THREE.Vector3();
+  const heroLook = new THREE.Vector3();
+  const targetPos = new THREE.Vector3();
+  const targetLook = new THREE.Vector3();
   const camLook = new THREE.Vector3();
+
+  // Stops two and three sit still in room space, framed right of the copy.
+  const tokensSubject = new THREE.Vector3(-4.16, 1.56, -1.35);
+  const shelfSubject = new THREE.Vector3(-4.02, 1.04, 1.3);
+  const tokensCam = new THREE.Vector3(-1.55, 1.76, 0.55);
+  const shelfCam = new THREE.Vector3(-0.9, 1.54, 2.75);
+  const tokensPos = new THREE.Vector3();
+  const tokensLook = new THREE.Vector3();
+  const shelfPos = new THREE.Vector3();
+  const shelfLook = new THREE.Vector3();
+
+  // Aim so the subject lands at `screenX` of the frame instead of dead centre:
+  // the copy owns the left half, the room keeps the right.
+  function framedLook(cam, subject, screenX) {
+    const direction = subject.clone().sub(cam).normalize();
+    const right = new THREE.Vector3().crossVectors(direction, new THREE.Vector3(0, 1, 0)).normalize();
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    const distance = subject.distanceTo(cam);
+    const offset = (screenX - 0.5) * 2 * tanHalf * distance;
+    return subject.clone().addScaledVector(right, -offset);
+  }
+
+  // Arrival: hold on the window while the drone comes through it.
+  const introPos = new THREE.Vector3(1.62, 1.99, 0.95);
+  const introLook = new THREE.Vector3(2.3, 1.95, -2.99);
+
   const pointer = { x: 0, y: 0 };
   const smoothPointer = { x: 0, y: 0 };
   let scrollValue = 0;
@@ -963,9 +1203,30 @@ function boot() {
   let running = false;
   let armed = false;
 
-  function measureHero() {
+  const anchor = { profile: 2400, hof: 3200, cap: 4000 };
+  let tour = false;
+  let p1 = 0;
+  let p2 = 0;
+  let fade = 1;
+  let scrim = 0;
+  let intro = reduceMotion ? 1 : 0;
+  let introStart = 0;
+  let introFrozen = false;
+  const INTRO_TIME = 3.4;
+
+  function measureLayout() {
+    const vh = window.innerHeight;
     const hero = document.querySelector('.hero');
-    heroSpan = hero ? hero.offsetHeight : window.innerHeight;
+    heroSpan = hero ? hero.offsetHeight : vh;
+
+    const top = (selector) => {
+      const el = document.querySelector(selector);
+      return el ? el.getBoundingClientRect().top + window.scrollY : 0;
+    };
+
+    anchor.profile = Math.max(top('#profile') - vh * 0.45, heroSpan * 0.6);
+    anchor.hof = Math.max(top('#hof') - vh * 0.45, anchor.profile + vh * 0.5);
+    anchor.cap = Math.max(top('#capabilities') - vh * 0.4, anchor.hof + vh * 0.5);
   }
 
   function frameCamera() {
@@ -977,11 +1238,12 @@ function boot() {
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(width, height, false);
-    measureHero();
+    measureLayout();
 
     // On a phone the room sits directly under the copy, so it becomes
-    // atmosphere rather than the subject.
+    // atmosphere rather than the subject; the tour needs room beside the text.
     baseOpacity = width <= 700 ? 0.62 : 1;
+    tour = width > 1024 && !reduceMotion;
 
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const distance = aspect >= 1.15
@@ -992,11 +1254,20 @@ function boot() {
     // Aim left of the desk so the working corner sits right of the headline.
     const bias = width > 1180 ? 1.05 : width > 860 ? 0.42 : width > 640 ? 0.28 : 0.12;
 
-    camBase.set(SUBJECT.x - 0.75, 1.38, SUBJECT.z + dist);
-    camLook.set(SUBJECT.x - bias, aspect < 1.0 ? 1.16 : 0.97, SUBJECT.z + 0.25);
+    heroPos.set(SUBJECT.x - 0.75, 1.38, SUBJECT.z + dist);
+    heroLook.set(SUBJECT.x - bias, aspect < 1.0 ? 1.16 : 0.97, SUBJECT.z + 0.25);
 
-    camera.position.copy(camBase);
-    camera.lookAt(camLook);
+    tokensPos.copy(tokensCam);
+    tokensLook.copy(framedLook(tokensCam, tokensSubject, 0.74));
+    shelfPos.copy(shelfCam);
+    shelfLook.copy(framedLook(shelfCam, shelfSubject, 0.72));
+
+    targetPos.copy(heroPos);
+    targetLook.copy(heroLook);
+    camLook.copy(heroLook);
+    camera.position.copy(heroPos);
+    camera.lookAt(heroLook);
+
     readScroll();
   }
 
@@ -1025,22 +1296,58 @@ function boot() {
   // off-screen the loop stops: without this the canvas would freeze at full
   // strength over the sections below.
   function applyOpacity() {
-    const opacity = baseOpacity * THREE.MathUtils.clamp(1 - scrollValue * 1.1, 0, 1);
+    const opacity = baseOpacity * fade;
     if (Math.abs(opacity - lastOpacity) > 0.01) {
       canvas.style.opacity = String(opacity);
       lastOpacity = opacity;
     }
   }
 
+  // Scroll position → where the camera should be and how far the room should
+  // read through the page. Three stops: desk, token wall, bookcase.
+  function updateTargets() {
+    const y = window.scrollY;
+
+    if (!tour) {
+      targetPos.copy(heroPos);
+      targetLook.copy(heroLook);
+      p1 = 0;
+      p2 = 0;
+      return;
+    }
+
+    const start = heroSpan * 0.4;
+    p1 = smooth01((y - start) / Math.max(1, anchor.profile - start));
+    p2 = smooth01((y - anchor.profile) / Math.max(1, anchor.hof - anchor.profile));
+
+    targetPos.copy(heroPos).lerp(tokensPos, p1).lerp(shelfPos, p2);
+    targetLook.copy(heroLook).lerp(tokensLook, p1).lerp(shelfLook, p2);
+  }
+
   function readScroll() {
-    // Scoped to the hero, not the document: the room fades out exactly as the
-    // hero leaves, instead of hanging over the next section's copy.
-    const span = Math.max(heroSpan, 1);
-    scrollValue = THREE.MathUtils.clamp(window.scrollY / span, 0, 1);
+    const y = window.scrollY;
+    updateTargets();
+
+    if (tour) {
+      // the room stays behind the tour, then leaves before the next section
+      const fadeFrom = anchor.hof + window.innerHeight * 0.2;
+      const fadeTo = Math.max(anchor.cap, fadeFrom + 200);
+      fade = 1 - smooth01((y - fadeFrom) / (fadeTo - fadeFrom));
+      scrim = Math.min(1, p1 * 1.25) * fade;
+    } else {
+      const span = Math.max(heroSpan, 1);
+      scrollValue = THREE.MathUtils.clamp(y / span, 0, 1);
+      fade = THREE.MathUtils.clamp(1 - scrollValue * 1.1, 0, 1);
+      scrim = 0;
+    }
+
     applyOpacity();
+    document.documentElement.style.setProperty('--scrim', scrim.toFixed(3));
+    document.documentElement.classList.toggle('touring', tour && scrim > 0.3);
 
     if (!armed) return;
-    if (scrollValue >= 1) stopLoop();
+    const done = tour ? y > anchor.cap + 8 : scrollValue >= 1;
+    if (done) stopLoop();
     else startLoop();
   }
   readScroll();
@@ -1055,6 +1362,34 @@ function boot() {
   let time = 0;
   let ledAccum = 0;
   let feedAccum = 0;
+
+  function updateDrone(dt) {
+    const spin = intro < 1 ? 52 : 30;
+    rotors.forEach((rotor, i) => { rotor.rotation.y += dt * spin * (i % 2 ? 1 : -1); });
+
+    if (intro < 1) {
+      if (intro < 0.26) {
+        const u = smooth01(intro / 0.26);
+        drone.position.lerpVectors(droneStart, droneWindow, u);
+        drone.rotation.z = 0.14 * (1 - u);
+      } else {
+        const u = smooth01((intro - 0.26) / 0.5);
+        drone.position.lerpVectors(droneWindow, droneRest, u);
+        drone.rotation.z = -Math.sin(u * Math.PI) * 0.16;
+        drone.rotation.y = -0.55 * u;
+      }
+      drone.position.y += Math.sin(time * 9) * 0.003;
+      return;
+    }
+
+    drone.position.set(
+      droneRest.x + Math.sin(time * 0.5) * 0.035,
+      droneRest.y + Math.sin(time * 1.2) * 0.022,
+      droneRest.z + Math.cos(time * 0.45) * 0.03
+    );
+    drone.rotation.y = Math.sin(time * 0.35) * 0.24;
+    drone.rotation.z = Math.sin(time * 0.7) * 0.02;
+  }
 
   function step(dt) {
     time += dt;
@@ -1073,21 +1408,52 @@ function boot() {
       updateLEDs(time);
     }
 
+    if (reduceMotion) {
+      announceArrival();
+      applyOpacity();
+      renderer.render(scene, camera);
+      return;
+    }
+
     // keep the pointer drift light — the room should feel occupied, not shaky
     smoothPointer.x += (pointer.x - smoothPointer.x) * 0.05;
     smoothPointer.y += (pointer.y - smoothPointer.y) * 0.05;
 
-    if (!reduceMotion) {
-      camera.position.x = camBase.x + Math.sin(time * 0.19) * 0.03 + smoothPointer.x * 0.09;
-      camera.position.y = camBase.y + Math.sin(time * 0.14 + 1.2) * 0.015 - smoothPointer.y * 0.05;
-      camera.lookAt(camLook);
+    // The arrival plays once. It runs on wall-clock time so a slow device
+    // still finishes it in the same few seconds; scrolling ends it early.
+    if (intro < 1 && !introFrozen) {
+      // Hold the flight until the loader has cleared (or long enough that it
+      // clearly never will), so the arrival is never played behind the overlay.
+      if (!introStart) {
+        if (root.classList.contains('is-ready')) introStart = performance.now() + 700;
+        else if (performance.now() > 6500) introStart = performance.now();
+      } else if (window.scrollY > 12) {
+        intro = 1;
+      } else {
+        intro = Math.min(1, Math.max(0, (performance.now() - introStart) / 1000 / INTRO_TIME));
+      }
     }
+    if (intro >= 0.55) announceArrival();
 
-    // scroll: the room settles back and the canvas hands over to the page
-    room.position.y = -scrollValue * 0.85;
-    room.position.z = scrollValue * 0.55;
+    updateDrone(dt);
+
+    if (intro < 1) {
+      // hold on the window while the drone crosses, then follow it to the desk
+      const k = smooth01((intro - 0.22) / 0.78);
+      camera.position.lerpVectors(introPos, targetPos, k);
+      camLook.lerpVectors(introLook, targetLook, k);
+    } else {
+      const drift = 1 - Math.max(p1, p2) * 0.85;
+      camera.position.set(
+        targetPos.x + (Math.sin(time * 0.19) * 0.03 + smoothPointer.x * 0.09) * drift,
+        targetPos.y + (Math.sin(time * 0.14 + 1.2) * 0.015 - smoothPointer.y * 0.05) * drift,
+        targetPos.z
+      );
+      camLook.copy(targetLook);
+    }
+    camera.lookAt(camLook);
+
     applyOpacity();
-
     renderer.render(scene, camera);
   }
 
@@ -1112,8 +1478,9 @@ function boot() {
     frame = requestAnimationFrame(loop);
     if (document.hidden) return;
     step(Math.min(clock.getDelta(), 0.1));
-    // with the hero gone the room cannot be on screen: stop drawing
-    if (scrollValue >= 1) stopLoop();
+    // with the room faded out there is nothing left to draw: stop drawing
+    const done = tour ? window.scrollY > anchor.cap + 8 : scrollValue >= 1;
+    if (done) stopLoop();
   }
 
   // ?debug exposes the scene so it can be inspected or force-rendered
@@ -1127,7 +1494,24 @@ function boot() {
       feeds,
       step,
       render: () => renderer.render(scene, camera),
-      state: () => ({ running, armed, scrollValue, frame, scrollY: window.scrollY, frames: renderer.info.render.frame })
+      skipIntro: () => { intro = 1; announceArrival(); },
+      setIntro: (value) => { intro = value; introFrozen = true; if (value >= 0.55) announceArrival(); },
+      state: () => ({
+        running,
+        armed,
+        frame,
+        scrollY: window.scrollY,
+        frames: renderer.info.render.frame,
+        intro,
+        tour,
+        p1,
+        p2,
+        fade,
+        scrim,
+        anchor: { ...anchor },
+        camera: camera.position.toArray().map((v) => Math.round(v * 100) / 100),
+        drone: drone.position.toArray().map((v) => Math.round(v * 100) / 100)
+      })
     };
   }
 

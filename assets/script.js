@@ -9,6 +9,12 @@
   // Enables the JS-only entrance states (see .js rules in style.css).
   doc.classList.add('js');
 
+  // The 3D arrival reveals the hero copy. If the scene never reports in —
+  // WebGL off, CDN blocked, an old engine — show the copy anyway.
+  window.setTimeout(function () {
+    doc.classList.add('is-arrived');
+  }, 3800);
+
   /* ---------------- loader ---------------- */
   var loader = document.getElementById('loader');
   var bar = document.getElementById('loaderBar');

@@ -92,6 +92,19 @@ p { margin: 0; }
     linear-gradient(180deg, rgba(4, 7, 10, 0.55) 0%, transparent 18%, transparent 78%, rgba(4, 7, 10, 0.85) 100%);
 }
 
+/* During the room tour the copy needs a darker field than the vignette gives;
+   the tour raises --scrim and this gradient follows it. */
+.vignette::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--scrim, 0);
+  transition: opacity 0.35s linear;
+  background:
+    linear-gradient(180deg, rgba(4, 7, 10, 0.5) 0%, rgba(4, 7, 10, 0.18) 44%, rgba(4, 7, 10, 0.6) 100%),
+    linear-gradient(100deg, rgba(4, 7, 10, 0.97) 0%, rgba(4, 7, 10, 0.93) 36%, rgba(4, 7, 10, 0.44) 60%, rgba(4, 7, 10, 0.16) 84%, rgba(4, 7, 10, 0.1) 100%);
+}
+
 /* film grain */
 body::after {
   content: "";
@@ -402,7 +415,12 @@ html.is-ready .loader {
   width: 100%;
   max-width: var(--max);
   margin: 0 auto;
+  transition: opacity 0.5s var(--ease);
 }
+
+/* The copy holds back until the drone is in the room (see announceArrival),
+   so the visitor sees the arrival before the name. */
+html.js:not(.is-arrived) .hero__content { opacity: 0; }
 
 .hero__eyebrow {
   display: inline-flex;
@@ -434,7 +452,7 @@ html.is-ready .loader {
 
 .hero__title .char { display: inline-block; }
 
-html.is-ready .hero__title .char {
+html.is-arrived .hero__title .char {
   animation: charIn 1.15s var(--ease) backwards;
   /* the loader starts fading at is-ready; give it a beat so the title rises
      into view instead of animating behind the overlay */
@@ -729,6 +747,14 @@ html.is-ready .hero__title .char {
   color: var(--muted);
   line-height: 1.7;
   padding-bottom: 0.4rem;
+}
+
+/* While the room tour is running the bookcase sits behind this column, so the
+   note takes a soft backing for the duration of the tour only. */
+html.touring .section__note {
+  padding: 0.85rem 1.05rem 1.05rem;
+  background: rgba(4, 7, 10, 0.66);
+  box-shadow: 0 0 44px 20px rgba(4, 7, 10, 0.66);
 }
 
 /* ============================================================
