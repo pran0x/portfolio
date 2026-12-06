@@ -63,6 +63,22 @@
       counterObserver.observe(container);
     }
 
+    const externalLinkDialog = document.getElementById('external-link-dialog');
+    const externalLinkCompany = document.getElementById('external-link-company');
+    const externalLinkContinue = document.getElementById('external-link-continue');
+    const externalLinkCancel = document.getElementById('external-link-cancel');
+
+    externalLinkCancel.addEventListener('click', () => externalLinkDialog.close());
+
+    document.querySelectorAll('.company-link').forEach(link => {
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        externalLinkCompany.textContent = link.dataset.company;
+        externalLinkContinue.href = link.href;
+        externalLinkDialog.showModal();
+      });
+    });
+
     // ─── Tool Image Tooltip (2s delay on hover) ───
     const toolCards = document.querySelectorAll('.tool-card.img-only');
     const tooltipTimers = new Map();

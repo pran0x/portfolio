@@ -104,19 +104,21 @@
   </div>
 
  <div class="companies-grid fade-in">
-    <div class="company-card">
+    <a class="company-card company-link" href="https://bugcrowd.com/engagements/etoro-mbb-og/hall_of_fames" data-company="eToro" aria-label="eToro Hall of Fame on Bugcrowd">
       <div class="c-logo" style="border-color: rgba(255,0,43,0.2);">
-        <img src="/assets/img/hof/etoro.jpg" alt="eToro">
+        <img src="/assets/img/hof/etoro.jpg" alt="">
+        <span class="company-name" aria-hidden="true">eToro</span>
       </div>
-    </div>
-    <div class="company-card">
+    </a>
+    <a class="company-card company-link" href="https://bugcrowd.com/engagements/settle-vdpc/hall_of_fames" data-company="Settle" aria-label="Settle Hall of Fame on Bugcrowd">
       <div class="c-logo" style="border-color: rgba(255,0,43,0.2);">
-        <img src="/assets/img/hof/settleco.jpg" alt="Settle">
+        <img src="/assets/img/hof/settleco.jpg" alt="">
+        <span class="company-name" aria-hidden="true">Settle</span>
       </div>
-    </div>
+    </a>
   </div>
 
-  <p style="font-family: var(--mono); font-size: 0.65rem; color: var(--green-dark); text-align: center; margin-top: 2rem; letter-spacing: 0.08em;">
+  <p style="font-family: var(--mono); font-size: 0.65rem; color: rgba(255, 104, 120, 0.82); text-align: center; margin-top: 2rem; letter-spacing: 0.08em;">
     // Details withheld per responsible disclosure policy
   </p>
 </section>
@@ -331,6 +333,20 @@
     <span class="footer-right">Built with<a href="https://www.anthropic.com/" style="text-decoration: none; color: var(--green);"> &lt;/&gt;</a> Anthropic </span>
   </div>
 </footer>
+
+<dialog class="leave-site-dialog" id="external-link-dialog" aria-labelledby="external-link-title" aria-describedby="external-link-description">
+  <div class="leave-site-dialog__content">
+    <p class="leave-site-dialog__eyebrow">External link // confirmation</p>
+    <h2 id="external-link-title">Leaving this website?</h2>
+    <p id="external-link-description">
+      You are about to visit <strong id="external-link-company"></strong>’s Hall of Fame on Bugcrowd.
+    </p>
+    <div class="leave-site-dialog__actions">
+      <button class="leave-site-dialog__button leave-site-dialog__button--cancel" id="external-link-cancel" type="button" autofocus>Stay here</button>
+      <a class="leave-site-dialog__button leave-site-dialog__button--continue" id="external-link-continue">Continue to Bugcrowd <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</dialog>
 
 <script src="/assets/script.js"></script>
 </body>
