@@ -70,6 +70,31 @@
   .nav-logo { font-family: var(--mono); font-size: 1rem; color: var(--green); }
   .nav-logo span { color: var(--muted); }
 
+  .nav-menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--green);
+    font: 1.5rem/1 var(--mono);
+    cursor: pointer;
+  }
+
+  .nav-menu-toggle:hover,
+  .nav-menu-toggle:focus-visible {
+    border-color: var(--green);
+    color: #fff;
+  }
+
+  .nav-menu-toggle:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 3px;
+  }
+
   .nav-links { display: flex; gap: 2rem; list-style: none; }
 
   .nav-links a {
@@ -1202,9 +1227,30 @@
   @media (max-width: 768px) {
     nav { padding: 0.75rem 1rem; gap: 0.75rem; }
     .nav-logo { flex-shrink: 0; font-size: 0.85rem; }
-    .nav-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.65rem; }
-    .nav-links a { font-size: 0.58rem; letter-spacing: 0.04em; }
+    .nav-menu-toggle { display: inline-flex; margin-left: auto; }
+    .nav-links {
+      display: none;
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      right: 1rem;
+      flex-direction: column;
+      gap: 0;
+      min-width: 180px;
+      padding: 0.35rem;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    nav.menu-open .nav-links { display: flex; }
+    .nav-links a { display: block; padding: 0.75rem; font-size: 0.65rem; letter-spacing: 0.06em; }
     #hero { padding: 7rem 1.5rem 3rem; }
+    #hero > .hero-tag { order: 1; width: 100%; justify-content: center; }
+    #hero > .hero-name { order: 2; width: 100%; text-align: center; }
+    #hero > .hero-avatar-wrap { order: 3; }
+    #hero > .hero-title { order: 4; width: 100%; text-align: center; margin: 0 0 1rem; }
+    #hero > .hero-desc { order: 5; }
+    #hero > .hero-cta { order: 6; }
+    #hero > .status-bar { order: 7; }
     section { padding: 4rem 1.5rem; }
     .hero-avatar-wrap {
       position: relative;
@@ -1212,7 +1258,7 @@
       right: auto;
       transform: none;
       align-self: center;
-      margin: 0 0 2rem;
+      margin: 0 0 0.75rem;
     }
     .hero-avatar { width: 160px; height: 160px; }
     .hero-title { margin-bottom: 1rem; }
@@ -1253,8 +1299,7 @@
 
   @media (max-width: 400px) {
     nav { padding: 0.7rem 0.75rem; }
-    .nav-links { gap: 0.4rem; }
-    .nav-links a { font-size: 0.5rem; letter-spacing: 0.02em; }
+    .nav-links { right: 0.75rem; }
     #hero { padding-right: 1rem; padding-left: 1rem; }
     section { padding-right: 1rem; padding-left: 1rem; }
     .hof-stat-box { padding: 0.75rem 0.4rem; }

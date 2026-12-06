@@ -30,9 +30,12 @@
 <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-<nav>
+<nav aria-label="Primary navigation">
   <div class="nav-logo"><span>~/</span><a href="#" style="text-decoration: none; color: var(--green);">pran0x</a></div>
-  <ul class="nav-links">
+  <button class="nav-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="primary-navigation">
+    <span aria-hidden="true">⋮</span>
+  </button>
+  <ul class="nav-links" id="primary-navigation">
     <li><a href="#about">./Readme</a></li>
     <li><a href="#hof">./Research</a></li>
     <li><a href="#contact">./Find Me</a></li>
@@ -118,7 +121,7 @@
     </a>
   </div>
 
-  <p style="font-family: var(--mono); font-size: 0.65rem; color: rgba(255, 104, 120, 0.82); text-align: center; margin-top: 2rem; letter-spacing: 0.08em;">
+  <p style="font-family: var(--mono); font-size: 0.65rem; color: var(--green); text-align: center; margin-top: 2rem; letter-spacing: 0.08em;">
     // Details withheld per responsible disclosure policy
   </p>
 </section>

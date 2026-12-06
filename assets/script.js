@@ -1,5 +1,31 @@
   document.addEventListener('DOMContentLoaded', function () {
 
+    const nav = document.querySelector('nav');
+    const navMenuToggle = document.querySelector('.nav-menu-toggle');
+    const navLinks = document.getElementById('primary-navigation');
+
+    function setNavMenuOpen(isOpen) {
+      nav.classList.toggle('menu-open', isOpen);
+      navMenuToggle.setAttribute('aria-expanded', String(isOpen));
+      navMenuToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+    }
+
+    navMenuToggle.addEventListener('click', () => {
+      setNavMenuOpen(navMenuToggle.getAttribute('aria-expanded') !== 'true');
+    });
+
+    navLinks.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => setNavMenuOpen(false));
+    });
+
+    document.addEventListener('click', event => {
+      if (!nav.contains(event.target)) setNavMenuOpen(false);
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') setNavMenuOpen(false);
+    });
+
     // ─── Typewriter ───
     const phrases = [
       'Penetration Tester',
