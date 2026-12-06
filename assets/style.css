@@ -1214,8 +1214,23 @@
   .footer-right { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
 
   /* ─── ANIMATIONS ─── */
-  .fade-in { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .fade-in {
+    opacity: 0;
+    transform: translateY(20px) scale(0.985);
+    transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
   .fade-in.visible { opacity: 1; transform: none; }
+  .section-title.fade-in { transition-delay: 100ms; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .fade-in,
+    .fade-in.visible {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
 
   /* ─── SCROLLBAR ─── */
   ::-webkit-scrollbar { width: 4px; }
@@ -1245,11 +1260,11 @@
     .nav-links a { display: block; padding: 0.75rem; font-size: 0.65rem; letter-spacing: 0.06em; }
     #hero { padding: 7rem 1.5rem 3rem; }
     #hero > .hero-tag { order: 1; width: 100%; justify-content: center; }
-    #hero > .hero-name { order: 2; width: 100%; text-align: center; }
+    #hero > .hero-name { order: 2; width: 100%; margin-bottom: 1.5rem; text-align: center; }
     #hero > .hero-avatar-wrap { order: 3; }
     #hero > .hero-title { order: 4; width: 100%; text-align: center; margin: 0 0 1rem; }
     #hero > .hero-desc { order: 5; }
-    #hero > .hero-cta { order: 6; }
+    #hero > .hero-cta { order: 6; justify-content: center; }
     #hero > .status-bar { order: 7; }
     section { padding: 4rem 1.5rem; }
     .hero-avatar-wrap {
@@ -1258,9 +1273,9 @@
       right: auto;
       transform: none;
       align-self: center;
-      margin: 0 0 0.75rem;
+      margin: 0 0 1.5rem;
     }
-    .hero-avatar { width: 160px; height: 160px; }
+    .hero-avatar { width: 200px; height: 200px; }
     .hero-title { margin-bottom: 1rem; }
     .hero-tag, h1.hero-name, .hero-title, .hero-desc, .hero-cta { max-width: 100%; }
     .about-grid { grid-template-columns: 1fr; gap: 2.5rem; }
@@ -1275,6 +1290,7 @@
     .companies-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .company-card { padding: 1rem 0.5rem; }
     .c-logo { width: 100px; height: 100px; }
+    .company-name { display: none; }
     .skills-container { grid-template-columns: 1fr; }
     .projects-grid { grid-template-columns: 1fr; }
     .project-card.featured { grid-column: span 1; grid-template-columns: 1fr; }
